@@ -10,6 +10,9 @@ venv/
 .venv/
 __pycache__/
 
+# Airflow (generated)
+airflow/.user.yml
+
 # dbt
 dbt/target/
 dbt/dbt_packages/
