@@ -1,22 +1,24 @@
 import os
+from datetime import date
 import logging
 from pathlib import Path
 from google.cloud import storage
 
 logging.basicConfig(level=logging.INFO)
 
-# 1. CONFIGURATION
-# Path to your downloaded Service Account JSON key
+# 1. CONFIG
+# Path the Service Account JSON key
 os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "../credentials/gcp_key.json"
 
-BUCKET_NAME = "opensky-data-lake-straccia"  # Replace with your GCS bucket name
+BUCKET_NAME = "opensky-data-lake-straccia"  
 LOCAL_BRONZE_DIR = Path("../data/bronze/telemetria")
 GCS_PREFIX = "bronze/telemetria"
 
 def upload_bronze_to_gcs():
-    if not LOCAL_BRONZE_DIR.exists(): #Idempotency: If the local directory doesn't exist, we don't attempt to upload anything.
-        logging.warning(f"Local directory {LOCAL_BRONZE_DIR} does not exist.")
-        return
+      # If the Bronze folder is missing, fail on purpose so Airflow marks the task
+    # as failed, retries it and does not run dbt.
+    if not LOCAL_BRONZE_DIR.exists():
+        raise FileNotFoundError(f"Local directory {LOCAL_BRONZE_DIR} does not exist.")
 
     client = storage.Client()
     bucket = client.bucket(BUCKET_NAME)
@@ -24,6 +26,12 @@ def upload_bronze_to_gcs():
 
     # Walks through Hive-partitioned folders (ingestion_date=YYYY-MM-DD)
     for file_path in LOCAL_BRONZE_DIR.rglob("*.parquet"):
+        # Extracts the date from the folder name: ingestion_date=2026-12-16 -> 2026-12-16
+        partition_date = file_path.parent.name.split("=")[1]
+        # Skips today's files because Spark may still be writing them.
+        # They will be uploaded tomorrow, once the day is closed.
+        if partition_date >= date.today().isoformat():
+            continue
         # Preserves the Hive partition structure in GCS
         relative_path = file_path.relative_to(LOCAL_BRONZE_DIR).as_posix()
         blob_path = f"{GCS_PREFIX}/{relative_path}"

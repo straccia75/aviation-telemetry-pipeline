@@ -1,0 +1,11 @@
+default:
+  target: prod
+  outputs:
+    prod:
+      type: bigquery
+      method: service-account
+      keyfile: /opt/airflow/project/credentials/gcp_key.json
+      project: opensky-data-pipeline
+      dataset: dbt_lstraccia
+      location: us-central1
+      threads: 4
