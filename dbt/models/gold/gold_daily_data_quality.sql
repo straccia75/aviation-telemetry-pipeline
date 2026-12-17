@@ -1,5 +1,10 @@
 
-
+-- One row per day: can the data from this day be trusted?
+-- polls_received counts the 15-minute blocks (900 seconds) that received data.
+-- A full day has 96 blocks (24 h x 4), so coverage_pct shows how much of the
+-- day was captured. Days with low coverage should not be compared with full days.
+-- missing_position_pct: share of readings without latitude or longitude.
+-- suspicious_readings: aircraft reported on the ground at more than 100 m/s.
 
 
 WITH data_quality AS (
