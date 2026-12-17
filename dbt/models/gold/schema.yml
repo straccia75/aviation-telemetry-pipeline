@@ -39,3 +39,11 @@ models:
                 - 'Sustained high speed'
                 - 'Sustained high altitude'
                 - 'Isolated spike'
+
+  - name: gold_daily_data_quality
+    description: One row per day with coverage and data quality metrics.
+    columns:
+      - name: ingestion_date
+        tests:
+          - unique
+          - not_null
